@@ -24,11 +24,25 @@ export function formatCompactCurrency(value: number): string {
 export function parseCurrencyInput(text: string): number {
   if (!text) return 0;
   const cleaned = text.replace(/[^\d,.-]/g, '');
-  const normalized =
-    cleaned.includes(',') && cleaned.includes('.')
-      ? cleaned.replace(/\./g, '').replace(',', '.')
-      : cleaned.replace(',', '.');
-  const parsed = Number.parseFloat(normalized);
+  if (!cleaned) return 0;
+
+  if (cleaned.includes(',')) {
+    const normalized = cleaned.replace(/\./g, '').replace(',', '.');
+    const parsed = Number.parseFloat(normalized);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  if (cleaned.includes('.')) {
+    const parts = cleaned.split('.');
+    const lastPart = parts[parts.length - 1];
+    if (parts.length > 2 || lastPart.length === 3) {
+      const normalized = cleaned.replace(/\./g, '');
+      const parsed = Number.parseFloat(normalized);
+      return Number.isFinite(parsed) ? parsed : 0;
+    }
+  }
+
+  const parsed = Number.parseFloat(cleaned);
   return Number.isFinite(parsed) ? parsed : 0;
 }
 

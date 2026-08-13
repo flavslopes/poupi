@@ -5,12 +5,16 @@ import { Animated, Easing, StyleSheet, Text, View, type StyleProp, type ViewStyl
 import { colors, fontSize, radius, spacing } from '@/theme';
 
 const ART = {
-  /** Dindim segurando a moeda — usado nas telas de destaque. */
+  /** Dindim segurando a moeda — usado nas telas de destaque (sem fundo). */
   coin: require('../../assets/brand/dindim-moeda.png'),
-  /** Dindim de frente, sorrindo — usado em balões e estados vazios. */
+  /** Dindim de frente, sorrindo — usado em balões e estados vazios (sem fundo). */
   front: require('../../assets/brand/dindim.png'),
-  /** Logo completo (porquinho + wordmark). */
+  /** Logo completo (porquinho + wordmark sem fundo). */
   logo: require('../../assets/brand/poupi-logo.png'),
+  /** Pose alternativa Dindim (sem fundo). */
+  poseAlt: require('../../assets/brand/dindim-alt.png'),
+  /** Dindim com dinheiro/notas — usado em metas concluídas e conquistas (sem fundo). */
+  money: require('../../assets/brand/dindim-money.png'),
 } as const;
 
 export type DindimPose = keyof typeof ART;

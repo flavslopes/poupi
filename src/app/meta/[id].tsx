@@ -102,7 +102,7 @@ export default function MetaDetailScreen() {
         showsVerticalScrollIndicator={false}>
         {/* Banner do Dindim se concluída */}
         {isCompleted && (
-          <DindimSays message={GOAL_COMPLETED} pose="front" tone="green" />
+          <DindimSays message={GOAL_COMPLETED} pose="money" tone="green" />
         )}
 
         {/* Card do Progresso Principal */}

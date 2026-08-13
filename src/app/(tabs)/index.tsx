@@ -4,10 +4,13 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { BalanceCard } from '@/components/balance-card';
+import { BudgetOverviewCard } from '@/components/budget-overview-card';
 import { CategoryBreakdown } from '@/components/category-breakdown';
 import { DindimSays } from '@/components/dindim';
+import { DindimChallengesCard } from '@/components/dindim-challenges';
 import { GoalCard } from '@/components/goal-card';
 import { TransactionItem } from '@/components/transaction-item';
+import { TranquilityCard } from '@/components/tranquility-card';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Screen } from '@/components/ui/screen';
@@ -15,13 +18,15 @@ import { SectionHeader } from '@/components/ui/section-header';
 import { dindimTip, EMPTY_TRANSACTIONS } from '@/constants/dindim-messages';
 import { useAuth } from '@/contexts/auth-context';
 import { useFinance } from '@/contexts/finance-context';
-import { colors, fontSize, radius, shadow, spacing } from '@/theme';
+import { useColors } from '@/contexts/theme-context';
+import { fontSize, radius, shadow, spacing } from '@/theme';
 import { addMonths } from '@/utils/date';
 import { firstName } from '@/utils/format';
 
 export default function HomeScreen() {
   const router = useRouter();
   const { user } = useAuth();
+  const colors = useColors();
   const {
     summary,
     selectedMonth,
@@ -52,12 +57,19 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}>
         {/* Cabeçalho da saudação */}
         <View style={styles.header}>
-          <View>
-            <Text style={styles.greeting}>
+          <View style={styles.headerTextContainer}>
+            <Text style={[styles.greeting, { color: colors.ink }]}>
               Oi, {user?.name ? firstName(user.name) : 'poupadó(a)'} 👋
             </Text>
-            <Text style={styles.subtitle}>Como estão suas contas este mês?</Text>
+            <Text style={[styles.subtitle, { color: colors.muted }]}>Como estão suas contas este mês?</Text>
           </View>
+
+          <Pressable
+            style={[styles.chatHeaderButton, { backgroundColor: colors.greenSoft, borderColor: colors.greenBorder }]}
+            onPress={() => router.push('/chat-dindim')}>
+            <Ionicons name="chatbubbles" size={18} color={colors.greenDeep} />
+            <Text style={[styles.chatHeaderButtonText, { color: colors.greenDeep }]}>Conversar</Text>
+          </Pressable>
         </View>
 
         {/* Card do Saldo com controle de mês */}
@@ -70,8 +82,16 @@ export default function HomeScreen() {
           onToggleHidden={() => setHideBalance((prev) => !prev)}
         />
 
+        {/* Orçamento Dindim 50-30-20 */}
+        <BudgetOverviewCard />
+
+        {/* Autonomia Financeira */}
+        <TranquilityCard />
+
         {/* Dica do Dindim */}
-        <DindimSays message={dindimTip(summary, goals.length > 0)} />
+        <Pressable onPress={() => router.push('/chat-dindim')}>
+          <DindimSays message={dindimTip(summary, goals.length > 0)} />
+        </Pressable>
 
         {/* Para onde foi seu dinheiro */}
         <Card style={styles.cardSection}>
@@ -105,10 +125,13 @@ export default function HomeScreen() {
             </View>
           ) : (
             <Card tone="muted">
-              <Text style={styles.emptyText}>Você ainda não criou nenhuma meta.</Text>
+              <Text style={[styles.emptyText, { color: colors.muted }]}>Você ainda não criou nenhuma meta.</Text>
             </Card>
           )}
         </View>
+
+        {/* Desafios do Dindim */}
+        <DindimChallengesCard />
 
         {/* Últimos lançamentos */}
         <View style={styles.section}>
@@ -126,7 +149,7 @@ export default function HomeScreen() {
                     <View style={styles.itemPadding}>
                       <TransactionItem transaction={tx} />
                     </View>
-                    {idx < recentTransactions.length - 1 && <View style={styles.divider} />}
+                    {idx < recentTransactions.length - 1 && <View style={[styles.divider, { backgroundColor: colors.divider }]} />}
                   </View>
                 ))}
               </View>
@@ -148,7 +171,7 @@ export default function HomeScreen() {
         onPress={() => router.push('/nova-transacao')}
         accessibilityRole="button"
         accessibilityLabel="Adicionar novo lançamento">
-        <Ionicons name="add" size={28} color={colors.white} />
+        <Ionicons name="add" size={28} color="#FFFFFF" />
       </Pressable>
     </Screen>
   );
@@ -164,15 +187,30 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  headerTextContainer: {
+    flex: 1,
+  },
+  chatHeaderButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs + 2,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+  },
+  chatHeaderButtonText: {
+    fontSize: fontSize.xs,
+    fontWeight: '700',
   },
   greeting: {
     fontSize: fontSize.xxl,
     fontWeight: '800',
-    color: colors.ink,
   },
   subtitle: {
     fontSize: fontSize.sm,
-    color: colors.muted,
     marginTop: 2,
   },
   cardSection: {
@@ -195,11 +233,9 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: 1,
-    backgroundColor: colors.divider,
   },
   emptyText: {
     fontSize: fontSize.sm,
-    color: colors.muted,
     textAlign: 'center',
     paddingVertical: spacing.sm,
   },
@@ -210,7 +246,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: radius.pill,
-    backgroundColor: colors.green,
+    backgroundColor: '#4CAF50',
     alignItems: 'center',
     justifyContent: 'center',
     ...shadow.floating,

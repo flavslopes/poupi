@@ -50,3 +50,10 @@ export interface MonthSummary {
   balance: number;
   savingsRate: number;
 }
+
+export interface CategoryBudget {
+  /** ID da categoria de despesa. */
+  categoryId: string;
+  /** Limite mensal em reais. */
+  limit: number;
+}

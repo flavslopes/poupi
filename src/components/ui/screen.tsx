@@ -1,7 +1,8 @@
 import { StyleSheet, View, type ViewProps } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
-import { colors, spacing } from '@/theme';
+import { useColors } from '@/contexts/theme-context';
+import { spacing } from '@/theme';
 
 interface ScreenProps extends ViewProps {
   /** Aplica padding horizontal padrão. */
@@ -9,7 +10,7 @@ interface ScreenProps extends ViewProps {
   edges?: readonly Edge[];
 }
 
-/** Container base de todas as telas: fundo branco + safe area. */
+/** Container base de todas as telas: fundo adaptado ao tema + safe area. */
 export function Screen({
   padded = true,
   edges = ['top', 'left', 'right'],
@@ -17,8 +18,10 @@ export function Screen({
   children,
   ...rest
 }: ScreenProps) {
+  const colors = useColors();
+
   return (
-    <SafeAreaView style={styles.safe} edges={edges}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={edges}>
       <View style={[styles.container, padded && styles.padded, style]} {...rest}>
         {children}
       </View>
@@ -29,7 +32,6 @@ export function Screen({
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   container: {
     flex: 1,

@@ -3,12 +3,17 @@ import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { CategoryLimitCard } from '@/components/category-limit-card';
+import { ExportReportButton } from '@/components/export-report-button';
+import { MonthlyComparisonChart } from '@/components/monthly-comparison-chart';
+import { RecurringExpensesCard } from '@/components/recurring-expenses-card';
 import { TransactionItem } from '@/components/transaction-item';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Screen } from '@/components/ui/screen';
 import { EMPTY_TRANSACTIONS } from '@/constants/dindim-messages';
 import { useFinance } from '@/contexts/finance-context';
+import { useColors } from '@/contexts/theme-context';
 import { colors, fontSize, radius, spacing } from '@/theme';
 import type { Transaction, TransactionType } from '@/types';
 import { addMonths, friendlyDate, monthLabel } from '@/utils/date';
@@ -18,6 +23,7 @@ type FilterType = 'all' | TransactionType;
 
 export default function TransacoesScreen() {
   const router = useRouter();
+  const colors = useColors();
   const {
     selectedMonth,
     setSelectedMonth,
@@ -72,7 +78,7 @@ export default function TransacoesScreen() {
   return (
     <Screen padded={false}>
       <View style={styles.headerContainer}>
-        {/* Seletor de mês */}
+        {/* Seletor de mês + botão de exportação */}
         <View style={styles.monthSelector}>
           <Pressable
             onPress={() => setSelectedMonth(addMonths(selectedMonth, -1))}
@@ -80,13 +86,14 @@ export default function TransacoesScreen() {
             accessibilityLabel="Mês anterior">
             <Ionicons name="chevron-back" size={22} color={colors.ink} />
           </Pressable>
-          <Text style={styles.monthText}>{monthLabel(selectedMonth)}</Text>
+          <Text style={[styles.monthText, { color: colors.ink }]}>{monthLabel(selectedMonth)}</Text>
           <Pressable
             onPress={() => setSelectedMonth(addMonths(selectedMonth, 1))}
             hitSlop={10}
             accessibilityLabel="Próximo mês">
             <Ionicons name="chevron-forward" size={22} color={colors.ink} />
           </Pressable>
+          <ExportReportButton />
         </View>
 
         {/* Resumo do mês */}
@@ -138,13 +145,20 @@ export default function TransacoesScreen() {
         </View>
       </View>
 
-      {/* Lista agrupada */}
+      {/* Lista agrupada com Gráfico e Recorrentes no Topo */}
       {groupedTransactions.length > 0 ? (
         <FlatList
           data={groupedTransactions}
           keyExtractor={(item) => item.date}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
+          ListHeaderComponent={
+            <View style={styles.headerCards}>
+              <MonthlyComparisonChart />
+              <RecurringExpensesCard />
+              <CategoryLimitCard />
+            </View>
+          }
           renderItem={({ item: group }) => (
             <View style={styles.group}>
               <View style={styles.groupHeader}>
@@ -211,18 +225,19 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     paddingBottom: spacing.sm,
     gap: spacing.md,
-    backgroundColor: colors.background,
   },
   monthSelector: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: spacing.xs,
+    gap: spacing.sm,
   },
   monthText: {
     fontSize: fontSize.lg,
     fontWeight: '800',
-    color: colors.ink,
+    flex: 1,
+    textAlign: 'center',
   },
   summaryBar: {
     flexDirection: 'row',
@@ -281,6 +296,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.md,
     gap: spacing.lg,
+  },
+  headerCards: {
+    gap: spacing.lg,
+    marginBottom: spacing.lg,
   },
   group: {
     gap: spacing.xs,

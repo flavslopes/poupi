@@ -5,6 +5,11 @@ import { StorageKeys, readJSON, writeJSON } from '@/services/storage';
 import type { Goal, MonthSummary, Transaction } from '@/types';
 import { monthKey } from '@/utils/date';
 import { createId } from '@/utils/id';
+import {
+  checkBudgetAlert,
+  scheduleGoalDeadlineAlert,
+  cancelGoalDeadlineAlert,
+} from '@/services/notifications';
 
 interface FinanceContextValue {
   loading: boolean;
@@ -70,6 +75,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     };
   }, [user]);
 
+
   const persistTransactions = useCallback(
     async (next: Transaction[]) => {
       setTransactions(next);
@@ -128,6 +134,9 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
         createdAt: new Date().toISOString(),
       };
       await persistGoals([goal, ...goals]);
+      if (goal.deadline) {
+        scheduleGoalDeadlineAlert(goal).catch(() => {});
+      }
       return goal;
     },
     [goals, persistGoals, user],
@@ -135,7 +144,15 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
 
   const updateGoal = useCallback<FinanceContextValue['updateGoal']>(
     async (id, patch) => {
-      await persistGoals(goals.map((goal) => (goal.id === id ? { ...goal, ...patch } : goal)));
+      const nextGoals = goals.map((goal) => {
+        if (goal.id !== id) return goal;
+        const updated = { ...goal, ...patch };
+        if (updated.deadline && updated.deadline !== goal.deadline) {
+          scheduleGoalDeadlineAlert(updated).catch(() => {});
+        }
+        return updated;
+      });
+      await persistGoals(nextGoals);
     },
     [goals, persistGoals],
   );
@@ -143,6 +160,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const removeGoal = useCallback<FinanceContextValue['removeGoal']>(
     async (id) => {
       await persistGoals(goals.filter((goal) => goal.id !== id));
+      cancelGoalDeadlineAlert(id).catch(() => {});
     },
     [goals, persistGoals],
   );
@@ -154,6 +172,9 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
           if (goal.id !== id) return goal;
           const savedAmount = Math.max(0, goal.savedAmount + amount);
           const reached = savedAmount >= goal.targetAmount;
+          if (reached) {
+            cancelGoalDeadlineAlert(goal.id).catch(() => {});
+          }
           return {
             ...goal,
             savedAmount,
@@ -189,6 +210,13 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       savingsRate: income > 0 ? Math.max(0, (balance / income) * 100) : 0,
     };
   }, [monthTransactions]);
+
+  // Alerta de orçamento automático ao atualizar gastos do mês selecionado
+  useEffect(() => {
+    if (user && summary.expense > 0) {
+      checkBudgetAlert(summary, user, selectedMonth).catch(() => {});
+    }
+  }, [summary, user, selectedMonth]);
 
   const totalSaved = useMemo(
     () => goals.reduce((total, goal) => total + goal.savedAmount, 0),
