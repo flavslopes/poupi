@@ -11,10 +11,11 @@ import { formatCurrency } from '@/utils/format';
 interface GoalCardProps {
   goal: Goal;
   onPress?: () => void;
+  onDeposit?: (goal: Goal) => void;
   compact?: boolean;
 }
 
-export function GoalCard({ goal, onPress, compact = false }: GoalCardProps) {
+export function GoalCard({ goal, onPress, onDeposit, compact = false }: GoalCardProps) {
   const percent = goal.targetAmount > 0 ? (goal.savedAmount / goal.targetAmount) * 100 : 0;
   const remaining = Math.max(0, goal.targetAmount - goal.savedAmount);
   const done = remaining === 0;
@@ -43,10 +44,23 @@ export function GoalCard({ goal, onPress, compact = false }: GoalCardProps) {
               </Text>
             </View>
 
-            <View style={[styles.badge, done && styles.badgeDone]}>
-              <Text style={[styles.badgeText, done && styles.badgeTextDone]}>
-                {Math.min(100, Math.round(percent))}%
-              </Text>
+            <View style={styles.headerActions}>
+              {!done && onDeposit && (
+                <Pressable
+                  style={styles.depositChip}
+                  onPress={(e) => {
+                    e.stopPropagation?.();
+                    onDeposit(goal);
+                  }}>
+                  <Ionicons name="add" size={14} color={colors.greenDeep} />
+                  <Text style={styles.depositChipText}>Guardar</Text>
+                </Pressable>
+              )}
+              <View style={[styles.badge, done && styles.badgeDone]}>
+                <Text style={[styles.badgeText, done && styles.badgeTextDone]}>
+                  {Math.min(100, Math.round(percent))}%
+                </Text>
+              </View>
             </View>
           </View>
 
@@ -114,6 +128,27 @@ const styles = StyleSheet.create({
   subtitle: {
     fontSize: fontSize.xs,
     color: colors.muted,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  depositChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    backgroundColor: colors.greenSoft,
+    borderRadius: radius.pill,
+    paddingVertical: 4,
+    paddingHorizontal: spacing.sm,
+    borderWidth: 1,
+    borderColor: colors.greenBorder,
+  },
+  depositChipText: {
+    fontSize: fontSize.xs,
+    fontWeight: '700',
+    color: colors.greenDeep,
   },
   badge: {
     backgroundColor: colors.yellowSoft,

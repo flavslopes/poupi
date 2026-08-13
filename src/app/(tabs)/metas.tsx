@@ -1,9 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Dindim } from '@/components/dindim';
 import { GoalCard } from '@/components/goal-card';
+import { QuickDepositModal } from '@/components/quick-deposit-modal';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -12,11 +14,13 @@ import { SectionHeader } from '@/components/ui/section-header';
 import { EMPTY_GOALS } from '@/constants/dindim-messages';
 import { useFinance } from '@/contexts/finance-context';
 import { colors, fontSize, shadow, spacing } from '@/theme';
+import type { Goal } from '@/types';
 import { formatCurrency } from '@/utils/format';
 
 export default function MetasScreen() {
   const router = useRouter();
   const { goals, totalSaved } = useFinance();
+  const [selectedDepositGoal, setSelectedDepositGoal] = useState<Goal | null>(null);
 
   const inProgress = goals.filter((g) => g.savedAmount < g.targetAmount);
   const completed = goals.filter((g) => g.savedAmount >= g.targetAmount);
@@ -55,7 +59,7 @@ export default function MetasScreen() {
                   : `${goals.length} metas cadastradas`}
               </Text>
             </View>
-            <Dindim pose="coin" size={72} />
+            <Dindim pose="super" size={100} animated={false} />
           </View>
         </Card>
 
@@ -81,6 +85,7 @@ export default function MetasScreen() {
                       key={goal.id}
                       goal={goal}
                       onPress={() => router.push(`/meta/${goal.id}`)}
+                      onDeposit={(g) => setSelectedDepositGoal(g)}
                     />
                   ))}
                 </View>
@@ -100,6 +105,7 @@ export default function MetasScreen() {
                       key={goal.id}
                       goal={goal}
                       onPress={() => router.push(`/meta/${goal.id}`)}
+                      onDeposit={(g) => setSelectedDepositGoal(g)}
                     />
                   ))}
                 </View>
@@ -108,6 +114,13 @@ export default function MetasScreen() {
           </>
         )}
       </ScrollView>
+
+      {/* Modal de Depósito Rápido */}
+      <QuickDepositModal
+        goal={selectedDepositGoal}
+        visible={!!selectedDepositGoal}
+        onClose={() => setSelectedDepositGoal(null)}
+      />
     </Screen>
   );
 }

@@ -15,6 +15,8 @@ const ART = {
   poseAlt: require('../../assets/brand/dindim-alt.png'),
   /** Dindim com dinheiro/notas — usado em metas concluídas e conquistas (sem fundo). */
   money: require('../../assets/brand/dindim-money.png'),
+  /** Super Dindim — mascote em versão super-herói. */
+  super: require('../../assets/images/superdindim.png'),
 } as const;
 
 export type DindimPose = keyof typeof ART;

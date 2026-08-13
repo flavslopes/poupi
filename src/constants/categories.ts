@@ -12,6 +12,7 @@ export const EXPENSE_CATEGORIES: Category[] = [
   { id: 'lazer', label: 'Lazer', icon: 'game-controller', color: '#C74BA5', type: 'expense' },
   { id: 'compras', label: 'Compras', icon: 'bag-handle', color: '#D4A017', type: 'expense' },
   { id: 'contas', label: 'Contas', icon: 'receipt', color: '#7C8C83', type: 'expense' },
+  { id: 'metas', label: 'Metas / Poupança', icon: 'flag', color: '#2FA69B', type: 'expense' },
   { id: 'outros-gastos', label: 'Outros', icon: 'ellipsis-horizontal', color: '#8A8A8A', type: 'expense' },
 ];
 

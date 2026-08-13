@@ -10,6 +10,7 @@ export const StorageKeys = {
   session: '@poupi/session',
   transactions: (userId: string) => `@poupi/transactions/${userId}`,
   goals: (userId: string) => `@poupi/goals/${userId}`,
+  recurringBills: (userId: string) => `@poupi/recurring_bills/${userId}`,
 } as const;
 
 export async function readJSON<T>(key: string, fallback: T): Promise<T> {

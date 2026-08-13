@@ -69,6 +69,14 @@ function ThemedStack() {
         />
         <Stack.Screen name="meta/[id]" />
         <Stack.Screen name="chat-dindim" />
+        <Stack.Screen name="contas-fixas" />
+        <Stack.Screen
+          name="nova-conta-fixa"
+          options={{
+            presentation: 'modal',
+            animation: 'slide_from_bottom',
+          }}
+        />
       </Stack>
     </>
   );

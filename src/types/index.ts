@@ -57,3 +57,22 @@ export interface CategoryBudget {
   /** Limite mensal em reais. */
   limit: number;
 }
+
+export interface RecurringBill {
+  id: string;
+  userId: string;
+  name: string;
+  /** Valor mensal em reais. */
+  amount: number;
+  /** Dia do vencimento (1 a 31). */
+  dueDay: number;
+  categoryId: string;
+  icon: string;
+  color: string;
+  /** Se deve lançar automaticamente como despesa no extrato ao pagar. */
+  autoRecord?: boolean;
+  /** Chaves dos meses (YYYY-MM) em que a conta foi marcada como paga. */
+  paidMonths?: string[];
+  createdAt: string;
+}
+

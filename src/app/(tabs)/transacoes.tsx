@@ -14,7 +14,7 @@ import { Screen } from '@/components/ui/screen';
 import { EMPTY_TRANSACTIONS } from '@/constants/dindim-messages';
 import { useFinance } from '@/contexts/finance-context';
 import { useColors } from '@/contexts/theme-context';
-import { colors, fontSize, radius, spacing } from '@/theme';
+import { fontSize, radius, spacing } from '@/theme';
 import type { Transaction, TransactionType } from '@/types';
 import { addMonths, friendlyDate, monthLabel } from '@/utils/date';
 import { formatCurrency } from '@/utils/format';
@@ -77,120 +77,122 @@ export default function TransacoesScreen() {
 
   return (
     <Screen padded={false}>
-      <View style={styles.headerContainer}>
-        {/* Seletor de mês + botão de exportação */}
-        <View style={styles.monthSelector}>
-          <Pressable
-            onPress={() => setSelectedMonth(addMonths(selectedMonth, -1))}
-            hitSlop={10}
-            accessibilityLabel="Mês anterior">
-            <Ionicons name="chevron-back" size={22} color={colors.ink} />
-          </Pressable>
-          <Text style={[styles.monthText, { color: colors.ink }]}>{monthLabel(selectedMonth)}</Text>
-          <Pressable
-            onPress={() => setSelectedMonth(addMonths(selectedMonth, 1))}
-            hitSlop={10}
-            accessibilityLabel="Próximo mês">
-            <Ionicons name="chevron-forward" size={22} color={colors.ink} />
-          </Pressable>
-          <ExportReportButton />
-        </View>
+      <FlatList
+        data={groupedTransactions}
+        keyExtractor={(item) => item.date}
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+        ListHeaderComponent={
+          <View style={styles.headerContainer}>
+            {/* Seletor de mês + botão de exportação */}
+            <View style={styles.monthSelector}>
+              <Pressable
+                onPress={() => setSelectedMonth(addMonths(selectedMonth, -1))}
+                hitSlop={10}
+                accessibilityLabel="Mês anterior">
+                <Ionicons name="chevron-back" size={22} color={colors.ink} />
+              </Pressable>
+              <Text style={[styles.monthText, { color: colors.ink }]}>{monthLabel(selectedMonth)}</Text>
+              <Pressable
+                onPress={() => setSelectedMonth(addMonths(selectedMonth, 1))}
+                hitSlop={10}
+                accessibilityLabel="Próximo mês">
+                <Ionicons name="chevron-forward" size={22} color={colors.ink} />
+              </Pressable>
+              <ExportReportButton />
+            </View>
 
-        {/* Resumo do mês */}
-        <View style={styles.summaryBar}>
-          <View style={styles.summaryTile}>
-            <Text style={styles.summaryLabel}>Entradas</Text>
-            <Text style={[styles.summaryValue, styles.incomeText]}>
-              + {formatCurrency(summary.income)}
-            </Text>
-          </View>
-          <View style={styles.summaryDivider} />
-          <View style={styles.summaryTile}>
-            <Text style={styles.summaryLabel}>Saídas</Text>
-            <Text style={[styles.summaryValue, styles.expenseText]}>
-              − {formatCurrency(summary.expense)}
-            </Text>
-          </View>
-        </View>
+            {/* Resumo do mês */}
+            <View style={[styles.summaryBar, { backgroundColor: colors.surfaceMuted }]}>
+              <View style={styles.summaryTile}>
+                <Text style={[styles.summaryLabel, { color: colors.muted }]}>Entradas</Text>
+                <Text style={[styles.summaryValue, { color: colors.green }]}>
+                  + {formatCurrency(summary.income)}
+                </Text>
+              </View>
+              <View style={[styles.summaryDivider, { backgroundColor: colors.border }]} />
+              <View style={styles.summaryTile}>
+                <Text style={[styles.summaryLabel, { color: colors.muted }]}>Saídas</Text>
+                <Text style={[styles.summaryValue, { color: colors.expense }]}>
+                  − {formatCurrency(summary.expense)}
+                </Text>
+              </View>
+            </View>
 
-        {/* Campo de busca */}
-        <View style={styles.searchContainer}>
-          <Input
-            icon="search-outline"
-            placeholder="Buscar por descrição…"
-            value={search}
-            onChangeText={setSearch}
-          />
-        </View>
+            {/* Campo de busca */}
+            <Input
+              icon="search-outline"
+              placeholder="Buscar por descrição…"
+              value={search}
+              onChangeText={setSearch}
+            />
 
-        {/* Filtro por tipo */}
-        <View style={styles.filterBar}>
-          <FilterPill
-            label="Todas"
-            active={filter === 'all'}
-            onPress={() => setFilter('all')}
-          />
-          <FilterPill
-            label="Recebi"
-            active={filter === 'income'}
-            activeColor={colors.green}
-            onPress={() => setFilter('income')}
-          />
-          <FilterPill
-            label="Gastei"
-            active={filter === 'expense'}
-            activeColor={colors.expense}
-            onPress={() => setFilter('expense')}
-          />
-        </View>
-      </View>
+            {/* Filtro por tipo */}
+            <View style={styles.filterBar}>
+              <FilterPill
+                label="Todas"
+                active={filter === 'all'}
+                activeColor={colors.ink}
+                onPress={() => setFilter('all')}
+              />
+              <FilterPill
+                label="Recebi"
+                active={filter === 'income'}
+                activeColor={colors.green}
+                onPress={() => setFilter('income')}
+              />
+              <FilterPill
+                label="Gastei"
+                active={filter === 'expense'}
+                activeColor={colors.expense}
+                onPress={() => setFilter('expense')}
+              />
+            </View>
 
-      {/* Lista agrupada com Gráfico e Recorrentes no Topo */}
-      {groupedTransactions.length > 0 ? (
-        <FlatList
-          data={groupedTransactions}
-          keyExtractor={(item) => item.date}
-          contentContainerStyle={styles.listContent}
-          showsVerticalScrollIndicator={false}
-          ListHeaderComponent={
+            {/* Cards de Análise */}
             <View style={styles.headerCards}>
               <MonthlyComparisonChart />
               <RecurringExpensesCard />
               <CategoryLimitCard />
             </View>
-          }
-          renderItem={({ item: group }) => (
-            <View style={styles.group}>
-              <View style={styles.groupHeader}>
-                <Text style={styles.groupDate}>{friendlyDate(group.date)}</Text>
-              </View>
 
-              <View style={styles.groupCard}>
-                {group.items.map((tx, index) => (
-                  <View key={tx.id}>
-                    <TransactionItem
-                      transaction={tx}
-                      onLongPress={() => handleDelete(tx)}
-                    />
-                    {index < group.items.length - 1 && <View style={styles.divider} />}
-                  </View>
-                ))}
-              </View>
+            <Text style={[styles.sectionTitle, { color: colors.ink }]}>Lançamentos do Mês</Text>
+          </View>
+        }
+        ListEmptyComponent={
+          <View style={styles.emptyContainer}>
+            <EmptyState
+              title="Nenhum lançamento encontrado"
+              message={
+                search || filter !== 'all'
+                  ? 'Tente mudar os filtros de busca para encontrar o que procura.'
+                  : EMPTY_TRANSACTIONS
+              }
+              actionLabel="Novo lançamento"
+              onAction={() => router.push('/nova-transacao')}
+            />
+          </View>
+        }
+        renderItem={({ item: group }) => (
+          <View style={styles.group}>
+            <View style={styles.groupHeader}>
+              <Text style={[styles.groupDate, { color: colors.muted }]}>{friendlyDate(group.date)}</Text>
             </View>
-          )}
-        />
-      ) : (
-        <EmptyState
-          title="Nenhum lançamento encontrado"
-          message={
-            search || filter !== 'all'
-              ? 'Tente mudar os filtros de busca para encontrar o que procura.'
-              : EMPTY_TRANSACTIONS
-          }
-          actionLabel="Novo lançamento"
-          onAction={() => router.push('/nova-transacao')}
-        />
-      )}
+
+            <View style={[styles.groupCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              {group.items.map((tx, index) => (
+                <View key={tx.id}>
+                  <TransactionItem
+                    transaction={tx}
+                    onLongPress={() => handleDelete(tx)}
+                  />
+                  {index < group.items.length - 1 && <View style={[styles.divider, { backgroundColor: colors.divider }]} />}
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
+      />
     </Screen>
   );
 }
@@ -198,33 +200,47 @@ export default function TransacoesScreen() {
 function FilterPill({
   label,
   active,
-  activeColor = colors.ink,
+  activeColor,
   onPress,
 }: {
   label: string;
   active: boolean;
-  activeColor?: string;
+  activeColor: string;
   onPress: () => void;
 }) {
+  const colors = useColors();
+
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       style={[
         styles.pill,
+        { backgroundColor: colors.surface, borderColor: colors.border },
         active && { backgroundColor: activeColor, borderColor: activeColor },
       ]}>
-      <Text style={[styles.pillText, active && styles.pillTextActive]}>{label}</Text>
+      <Text
+        style={[
+          styles.pillText,
+          { color: colors.muted },
+          active && styles.pillTextActive,
+        ]}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  headerContainer: {
+  listContent: {
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.md,
-    paddingBottom: spacing.sm,
+    paddingBottom: spacing.xxl,
+    gap: spacing.lg,
+  },
+  headerContainer: {
     gap: spacing.md,
+    marginBottom: spacing.md,
   },
   monthSelector: {
     flexDirection: 'row',
@@ -241,7 +257,6 @@ const styles = StyleSheet.create({
   },
   summaryBar: {
     flexDirection: 'row',
-    backgroundColor: colors.surfaceMuted,
     borderRadius: radius.lg,
     padding: spacing.md,
     alignItems: 'center',
@@ -254,24 +269,15 @@ const styles = StyleSheet.create({
   summaryDivider: {
     width: 1,
     height: 24,
-    backgroundColor: colors.border,
   },
   summaryLabel: {
     fontSize: fontSize.xs,
-    color: colors.muted,
     fontWeight: '600',
   },
   summaryValue: {
     fontSize: fontSize.md,
     fontWeight: '800',
   },
-  incomeText: {
-    color: colors.income,
-  },
-  expenseText: {
-    color: colors.expense,
-  },
-  searchContainer: {},
   filterBar: {
     flexDirection: 'row',
     gap: spacing.sm,
@@ -281,25 +287,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     borderRadius: radius.pill,
     borderWidth: 1.5,
-    borderColor: colors.border,
-    backgroundColor: colors.white,
   },
   pillText: {
     fontSize: fontSize.xs,
     fontWeight: '700',
-    color: colors.muted,
   },
   pillTextActive: {
-    color: colors.white,
-  },
-  listContent: {
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
-    gap: spacing.lg,
+    color: '#FFFFFF',
   },
   headerCards: {
     gap: spacing.lg,
-    marginBottom: spacing.lg,
+    marginTop: spacing.xs,
+  },
+  sectionTitle: {
+    fontSize: fontSize.md,
+    fontWeight: '800',
+    marginTop: spacing.sm,
+  },
+  emptyContainer: {
+    paddingVertical: spacing.lg,
   },
   group: {
     gap: spacing.xs,
@@ -310,18 +316,14 @@ const styles = StyleSheet.create({
   groupDate: {
     fontSize: fontSize.xs,
     fontWeight: '700',
-    color: colors.muted,
     textTransform: 'capitalize',
   },
   groupCard: {
-    backgroundColor: colors.white,
     borderRadius: radius.xl,
     borderWidth: 1,
-    borderColor: colors.border,
     paddingHorizontal: spacing.md,
   },
   divider: {
     height: 1,
-    backgroundColor: colors.divider,
   },
 });

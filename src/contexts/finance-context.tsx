@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 
 import { useAuth } from '@/contexts/auth-context';
 import { StorageKeys, readJSON, writeJSON } from '@/services/storage';
-import type { Goal, MonthSummary, Transaction } from '@/types';
+import type { Goal, MonthSummary, RecurringBill, Transaction } from '@/types';
 import { monthKey } from '@/utils/date';
 import { createId } from '@/utils/id';
 import {
@@ -15,6 +15,7 @@ interface FinanceContextValue {
   loading: boolean;
   transactions: Transaction[];
   goals: Goal[];
+  recurringBills: RecurringBill[];
   /** Mês selecionado no formato YYYY-MM. */
   selectedMonth: string;
   setSelectedMonth: (month: string) => void;
@@ -31,7 +32,17 @@ interface FinanceContextValue {
   ) => Promise<Goal | null>;
   updateGoal: (id: string, patch: Partial<Goal>) => Promise<void>;
   removeGoal: (id: string) => Promise<void>;
-  depositToGoal: (id: string, amount: number) => Promise<void>;
+  depositToGoal: (
+    id: string,
+    amount: number,
+    options?: { recordTransaction?: boolean; date?: string; note?: string },
+  ) => Promise<void>;
+  addRecurringBill: (
+    input: Omit<RecurringBill, 'id' | 'userId' | 'createdAt'>,
+  ) => Promise<RecurringBill | null>;
+  updateRecurringBill: (id: string, patch: Partial<RecurringBill>) => Promise<void>;
+  removeRecurringBill: (id: string) => Promise<void>;
+  toggleBillPaid: (id: string, month?: string) => Promise<void>;
   expensesByCategory: (month?: string) => { categoryId: string; total: number; share: number }[];
   monthlyHistory: (months: number) => { month: string; income: number; expense: number }[];
 }
@@ -44,6 +55,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
+  const [recurringBills, setRecurringBills] = useState<RecurringBill[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedMonth, setSelectedMonth] = useState(() => monthKey());
 
@@ -55,17 +67,20 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       if (!user) {
         setTransactions([]);
         setGoals([]);
+        setRecurringBills([]);
         setLoading(false);
         return;
       }
       setLoading(true);
-      const [storedTransactions, storedGoals] = await Promise.all([
+      const [storedTransactions, storedGoals, storedBills] = await Promise.all([
         readJSON<Transaction[]>(StorageKeys.transactions(user.id), []),
         readJSON<Goal[]>(StorageKeys.goals(user.id), []),
+        readJSON<RecurringBill[]>(StorageKeys.recurringBills(user.id), []),
       ]);
       if (!active) return;
       setTransactions(storedTransactions);
       setGoals(storedGoals);
+      setRecurringBills(storedBills);
       setLoading(false);
     }
 
@@ -74,7 +89,6 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       active = false;
     };
   }, [user]);
-
 
   const persistTransactions = useCallback(
     async (next: Transaction[]) => {
@@ -88,6 +102,14 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     async (next: Goal[]) => {
       setGoals(next);
       if (user) await writeJSON(StorageKeys.goals(user.id), next);
+    },
+    [user],
+  );
+
+  const persistRecurringBills = useCallback(
+    async (next: RecurringBill[]) => {
+      setRecurringBills(next);
+      if (user) await writeJSON(StorageKeys.recurringBills(user.id), next);
     },
     [user],
   );
@@ -166,24 +188,119 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   );
 
   const depositToGoal = useCallback<FinanceContextValue['depositToGoal']>(
-    async (id, amount) => {
+    async (id, amount, options) => {
+      const targetGoal = goals.find((g) => g.id === id);
+      if (!targetGoal || amount === 0) return;
+
+      const nextSavedAmount = Math.max(0, targetGoal.savedAmount + amount);
+      const reached = nextSavedAmount >= targetGoal.targetAmount;
+
+      if (reached) {
+        cancelGoalDeadlineAlert(targetGoal.id).catch(() => {});
+      }
+
       await persistGoals(
         goals.map((goal) => {
           if (goal.id !== id) return goal;
-          const savedAmount = Math.max(0, goal.savedAmount + amount);
-          const reached = savedAmount >= goal.targetAmount;
-          if (reached) {
-            cancelGoalDeadlineAlert(goal.id).catch(() => {});
-          }
           return {
             ...goal,
-            savedAmount,
+            savedAmount: nextSavedAmount,
             completedAt: reached ? (goal.completedAt ?? new Date().toISOString()) : undefined,
           };
         }),
       );
+
+      if (options?.recordTransaction && user) {
+        const absAmount = Math.abs(amount);
+        const txDate = options.date ?? new Date().toISOString().split('T')[0];
+        const isDeposit = amount > 0;
+        await addTransaction({
+          type: isDeposit ? 'expense' : 'income',
+          amount: absAmount,
+          categoryId: isDeposit ? 'metas' : 'investimentos',
+          description:
+            options.note ??
+            (isDeposit
+              ? `Guardado para meta: ${targetGoal.title}`
+              : `Resgate da meta: ${targetGoal.title}`),
+          date: txDate,
+        });
+      }
     },
-    [goals, persistGoals],
+    [addTransaction, goals, persistGoals, user],
+  );
+
+  const addRecurringBill = useCallback<FinanceContextValue['addRecurringBill']>(
+    async (input) => {
+      if (!user) return null;
+      const bill: RecurringBill = {
+        ...input,
+        id: createId('b'),
+        userId: user.id,
+        paidMonths: [],
+        createdAt: new Date().toISOString(),
+      };
+      await persistRecurringBills([bill, ...recurringBills]);
+      return bill;
+    },
+    [persistRecurringBills, recurringBills, user],
+  );
+
+  const updateRecurringBill = useCallback<FinanceContextValue['updateRecurringBill']>(
+    async (id, patch) => {
+      await persistRecurringBills(
+        recurringBills.map((bill) => (bill.id === id ? { ...bill, ...patch } : bill)),
+      );
+    },
+    [persistRecurringBills, recurringBills],
+  );
+
+  const removeRecurringBill = useCallback<FinanceContextValue['removeRecurringBill']>(
+    async (id) => {
+      await persistRecurringBills(recurringBills.filter((bill) => bill.id !== id));
+    },
+    [persistRecurringBills, recurringBills],
+  );
+
+  const toggleBillPaid = useCallback<FinanceContextValue['toggleBillPaid']>(
+    async (id, monthKeyToUse = selectedMonth) => {
+      const targetBill = recurringBills.find((b) => b.id === id);
+      if (!targetBill || !user) return;
+
+      const paidMonths = targetBill.paidMonths ?? [];
+      const isPaid = paidMonths.includes(monthKeyToUse);
+      const nextPaidMonths = isPaid
+        ? paidMonths.filter((m) => m !== monthKeyToUse)
+        : [...paidMonths, monthKeyToUse];
+
+      await persistRecurringBills(
+        recurringBills.map((bill) =>
+          bill.id === id ? { ...bill, paidMonths: nextPaidMonths } : bill,
+        ),
+      );
+
+      const billTxDesc = `Conta Fixa: ${targetBill.name}`;
+
+      if (!isPaid) {
+        const formattedDay = String(Math.min(31, Math.max(1, targetBill.dueDay))).padStart(2, '0');
+        const txDate = `${monthKeyToUse}-${formattedDay}`;
+        await addTransaction({
+          type: 'expense',
+          amount: targetBill.amount,
+          categoryId: targetBill.categoryId,
+          description: billTxDesc,
+          date: txDate,
+        });
+      } else {
+        const txToRemove = transactions.find(
+          (t) => t.date.startsWith(monthKeyToUse) && t.description === billTxDesc,
+        );
+        if (txToRemove) {
+          await removeTransaction(txToRemove.id);
+        }
+      }
+    },
+    [addTransaction, selectedMonth, persistRecurringBills, recurringBills, removeTransaction, transactions, user],
   );
 
   const monthTransactions = useMemo(
@@ -272,6 +389,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       loading,
       transactions,
       goals,
+      recurringBills,
       selectedMonth,
       setSelectedMonth,
       monthTransactions,
@@ -284,6 +402,10 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       updateGoal,
       removeGoal,
       depositToGoal,
+      addRecurringBill,
+      updateRecurringBill,
+      removeRecurringBill,
+      toggleBillPaid,
       expensesByCategory,
       monthlyHistory,
     }),
@@ -291,6 +413,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       loading,
       transactions,
       goals,
+      recurringBills,
       selectedMonth,
       monthTransactions,
       summary,
@@ -302,6 +425,10 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       updateGoal,
       removeGoal,
       depositToGoal,
+      addRecurringBill,
+      updateRecurringBill,
+      removeRecurringBill,
+      toggleBillPaid,
       expensesByCategory,
       monthlyHistory,
     ],
