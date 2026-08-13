@@ -1,56 +1,75 @@
-# Welcome to your Expo app 👋
+# Poupi 🐷
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+App de gestão de finanças pessoais com o mascote **Dindim**, o porquinho.
+Feito com **Expo (SDK 57) + React Native + expo-router + TypeScript**.
 
-## Get started
+## Identidade visual
 
-1. Install dependencies
+| Token | Cor | Uso |
+| --- | --- | --- |
+| `colors.background` | `#FFFFFF` | fundo de todas as telas |
+| `colors.green` | `#4CAF50` | cor principal (botões, saldo, receitas) |
+| `colors.greenDark` | `#2E7D32` | títulos e textos sobre verde claro |
+| `colors.yellow` | `#F9CF3B` | destaques, dicas do Dindim, badges |
+| `colors.expense` | `#E5533D` | despesas (único tom fora da paleta, para leitura financeira) |
 
-   ```bash
-   npm install
-   ```
+Tokens em [src/theme/colors.ts](src/theme/colors.ts) e [src/theme/index.ts](src/theme/index.ts).
+**Nunca escreva cor literal nas telas** — sempre importe de `@/theme`.
 
-2. Start the app
+## Arte
 
-   ```bash
-   npx expo start
-   ```
+Os SVGs originais tinham um sprite sheet de 3072×2048 embutido em base64.
+Recortei cada peça, deixei o fundo transparente e gerei os PNGs usados no app:
 
-In the output, you'll find options to open the app in a
+- `assets/brand/poupi-logo.png` — logo completo (porquinho + wordmark)
+- `assets/brand/dindim-moeda.png` — Dindim com a moeda (telas de destaque)
+- `assets/brand/dindim.png` — Dindim de frente (balões, estados vazios)
+- `assets/brand/svg/` — os SVGs originais, preservados
+- `assets/images/` — ícone do app, splash e favicon, gerados a partir do logo
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Como rodar
 
 ```bash
-npm run reset-project
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Depois é só ler o QR Code com o app **Expo Go** (Android) ou com a Câmera (iOS).
+Celular e computador precisam estar na mesma rede Wi-Fi.
+Se a rede bloquear, use `npx expo start --tunnel`.
 
-### Other setup steps
+## Estrutura
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```
+assets/
+  brand/            arte do Dindim e do logo
+  images/           ícone, splash e favicon
+src/
+  app/              rotas (expo-router, file-based)
+    _layout.tsx       providers globais + Stack raiz
+    index.tsx         decide entre login e app
+    (auth)/           login e cadastro
+    (tabs)/           área logada (Início, Transações, Metas, Perfil)
+  components/       componentes de domínio (BalanceCard, GoalCard, Dindim…)
+    ui/             design system (Button, Input, Card, ProgressBar…)
+  constants/        categorias e falas do Dindim
+  contexts/         auth-context e finance-context
+  services/         auth local e AsyncStorage
+  theme/            cores, espaçamentos, tipografia, sombras
+  types/            tipos do domínio
+  utils/            formatação de moeda e datas
+```
 
-## Learn more
+## Dados
 
-To learn more about developing your project with Expo, look at the following resources:
+Tudo é **offline-first** no AsyncStorage — nada sai do aparelho.
+A senha é guardada como hash SHA-256 com sal ([src/services/auth.ts](src/services/auth.ts)).
+Para plugar um back-end, troque apenas `src/services/`; os contextos não mudam.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Estado atual
 
-## Join the community
+Concluído: tema, tipos, utilitários, storage, autenticação local, contextos,
+design system, componentes de domínio, layout raiz, splash gate e tela de login.
 
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Falta: cadastro, abas (Início/Transações/Metas/Perfil), modais de novo lançamento
+e nova meta, e a tela de detalhe da meta. Veja `PROMPT-ANTIGRAVITY.md`.
