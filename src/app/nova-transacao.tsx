@@ -29,11 +29,12 @@ export default function NovaTransacaoScreen() {
   const initialType: TransactionType =
     params.tipo === 'income' || params.tipo === 'expense' ? params.tipo : 'expense';
 
-  const { addTransaction } = useFinance();
+  const { addTransaction, goals, depositToGoal } = useFinance();
 
   const [type, setType] = useState<TransactionType>(initialType);
   const [amountText, setAmountText] = useState('');
   const [categoryId, setCategoryId] = useState(() => categoriesByType(initialType)[0]?.id ?? '');
+  const [selectedGoalId, setSelectedGoalId] = useState<string | null>(null);
   const [description, setDescription] = useState('');
   const [dateText, setDateText] = useState(() => formatDate(todayISO()));
 
@@ -68,13 +69,21 @@ export default function NovaTransacaoScreen() {
     try {
       const amount = parseCurrencyInput(amountText);
       const isoDate = fromBRDate(dateText) ?? todayISO();
+
+      const selectedGoal = goals.find((g) => g.id === selectedGoalId);
+
       await addTransaction({
         type,
         amount,
-        categoryId,
-        description: description.trim(),
+        categoryId: selectedGoalId ? 'metas' : categoryId,
+        description: description.trim() || (selectedGoal ? `Aporte na meta: ${selectedGoal.title}` : ''),
         date: isoDate,
       });
+
+      if (selectedGoalId) {
+        await depositToGoal(selectedGoalId, amount);
+      }
+
       router.back();
     } catch (error) {
       setErrors({ form: error instanceof Error ? error.message : 'Erro ao salvar lançamento.' });
@@ -133,6 +142,39 @@ export default function NovaTransacaoScreen() {
             <Text style={styles.sectionTitle}>Categoria</Text>
             <CategoryPicker type={type} value={categoryId} onChange={setCategoryId} />
           </View>
+
+          {/* Guardar em uma Meta (opcional) */}
+          {type === 'expense' && goals.length > 0 && (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Guardar em uma meta (opcional)</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.goalPickerList}>
+                <Pressable
+                  style={[styles.goalChip, selectedGoalId === null && styles.goalChipSelected]}
+                  onPress={() => setSelectedGoalId(null)}>
+                  <Text style={[styles.goalChipText, selectedGoalId === null && styles.goalChipTextSelected]}>
+                    Nenhuma meta
+                  </Text>
+                </Pressable>
+                {goals.map((g) => {
+                  const selected = selectedGoalId === g.id;
+                  return (
+                    <Pressable
+                      key={g.id}
+                      style={[
+                        styles.goalChip,
+                        selected && { backgroundColor: `${g.color}26`, borderColor: g.color },
+                      ]}
+                      onPress={() => setSelectedGoalId(g.id)}>
+                      <Ionicons name={g.icon as any} size={14} color={selected ? g.color : colors.muted} />
+                      <Text style={[styles.goalChipText, selected && { color: g.color, fontWeight: '700' }]}>
+                        {g.title}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          )}
 
           {/* Descrição */}
           <Input
@@ -232,6 +274,34 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: colors.inkSoft,
     marginLeft: spacing.xs,
+  },
+  goalPickerList: {
+    gap: spacing.xs,
+    paddingVertical: spacing.xs,
+  },
+  goalChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: spacing.xs + 2,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.white,
+  },
+  goalChipSelected: {
+    backgroundColor: colors.greenSoft,
+    borderColor: colors.greenBorder,
+  },
+  goalChipText: {
+    fontSize: fontSize.xs,
+    fontWeight: '600',
+    color: colors.muted,
+  },
+  goalChipTextSelected: {
+    color: colors.greenDeep,
+    fontWeight: '700',
   },
   errorText: {
     fontSize: fontSize.xs,

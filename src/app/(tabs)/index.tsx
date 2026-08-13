@@ -9,6 +9,7 @@ import { CategoryBreakdown } from '@/components/category-breakdown';
 import { DindimSays } from '@/components/dindim';
 import { DindimChallengesCard } from '@/components/dindim-challenges';
 import { GoalCard } from '@/components/goal-card';
+import { SubscriptionsOverviewCard } from '@/components/subscriptions-overview-card';
 import { TransactionItem } from '@/components/transaction-item';
 import { TranquilityCard } from '@/components/tranquility-card';
 import { Card } from '@/components/ui/card';
@@ -84,6 +85,9 @@ export default function HomeScreen() {
 
         {/* Orçamento Dindim 50-30-20 */}
         <BudgetOverviewCard />
+
+        {/* Assinaturas e Contas Fixas */}
+        <SubscriptionsOverviewCard />
 
         {/* Autonomia Financeira */}
         <TranquilityCard />
